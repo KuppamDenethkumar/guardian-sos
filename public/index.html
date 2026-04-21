@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"/>
+  <meta name="theme-color" content="#070c12"/>
+  <title>Guardian — Login</title>
+  <link rel="stylesheet" href="/css/styles.css"/>
+  <link rel="manifest" href="/manifest.json"/>
+  <style>
+    body { overflow: hidden; }
+    .auth-bg {
+      min-height: 100dvh;
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      padding: 20px;
+      background: var(--bg-deep);
+      position: relative; overflow: hidden;
+    }
+    /* Animated rings */
+    .bg-rings { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; pointer-events: none; }
+    .bg-ring { position: absolute; border-radius: 50%; border: 1px solid rgba(240,58,71,0.08); }
+    .bg-ring:nth-child(1){ width:300px;height:300px; }
+    .bg-ring:nth-child(2){ width:500px;height:500px; animation-delay:.5s; }
+    .bg-ring:nth-child(3){ width:700px;height:700px; animation-delay:1s; }
+    .bg-glow { position: absolute; top: -200px; left: 50%; transform: translateX(-50%); width: 600px; height: 400px; background: radial-gradient(ellipse, rgba(240,58,71,0.06) 0%, transparent 70%); pointer-events: none; }
+
+    .auth-card {
+      position: relative; z-index: 1;
+      background: rgba(19,31,51,0.95);
+      backdrop-filter: blur(20px);
+      border: 1px solid var(--border-hi);
+      border-radius: var(--r-xl);
+      padding: 32px 24px;
+      width: 100%; max-width: 420px;
+      box-shadow: 0 30px 80px rgba(0,0,0,.6);
+      animation: cardIn .5s cubic-bezier(.4,0,.2,1);
+    }
+    @keyframes cardIn { from{opacity:0;transform:translateY(28px)} to{opacity:1;transform:none} }
+
+    .brand { text-align: center; margin-bottom: 32px; }
+    .brand-shield {
+      width: 72px; height: 72px; margin: 0 auto 14px;
+      background: linear-gradient(135deg, rgba(240,58,71,.15), rgba(240,58,71,.04));
+      border: 2px solid rgba(240,58,71,.35);
+      border-radius: 20px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 2rem;
+      box-shadow: 0 0 40px rgba(240,58,71,.15);
+      animation: shieldGlow 3s ease-in-out infinite;
+    }
+    @keyframes shieldGlow { 0%,100%{box-shadow:0 0 30px rgba(240,58,71,.15)} 50%{box-shadow:0 0 50px rgba(240,58,71,.35)} }
+    .brand h1 { font-size: 2rem; letter-spacing:.22em; background: linear-gradient(135deg,#fff,var(--text-2)); -webkit-background-clip:text; -webkit-text-fill-color:transparent; }
+    .brand p { font-size: 0.75rem; color: var(--text-3); letter-spacing:.12em; margin-top:4px; }
+
+    .auth-tabs { display: flex; background: var(--bg-deep); border-radius: var(--r-md); padding: 4px; margin-bottom: 24px; border: 1px solid var(--border); }
+    .auth-tab { flex:1; padding: 10px; text-align:center; font-family: var(--font-h); font-weight:700; font-size:0.88rem; letter-spacing:.1em; text-transform:uppercase; cursor:pointer; border-radius:var(--r-sm); transition:var(--transition); color:var(--text-3); border:none; background:none; }
+    .auth-tab.active { background: var(--bg-card); color: var(--text-1); box-shadow: 0 2px 10px rgba(0,0,0,.4); }
+
+    .auth-form { display: none; }
+    .auth-form.active { display: block; animation: fadeUp .2s ease; }
+
+    .error-box { background: var(--red-dim); border: 1px solid var(--red-dk); border-radius: var(--r-sm); color: var(--red); padding: 10px 14px; font-size: 0.84rem; margin-bottom: 14px; display: none; }
+    .ok-box    { background: var(--green-dim); border: 1px solid var(--green-dk); border-radius: var(--r-sm); color: var(--green); padding: 10px 14px; font-size: 0.84rem; margin-bottom: 14px; display: none; }
+    .admin-tip { text-align:center; margin-top:14px; font-size:0.76rem; color:var(--text-3); background: var(--bg-surface); border:1px dashed var(--border); border-radius:var(--r-sm); padding:8px 12px; }
+    .footer-note { text-align:center; margin-top:14px; font-size:0.8rem; color:var(--text-3); }
+  </style>
+</head>
+<body>
+  <div class="auth-bg">
+    <div class="bg-glow"></div>
+    <div class="bg-rings">
+      <div class="bg-ring"></div>
+      <div class="bg-ring"></div>
+      <div class="bg-ring"></div>
+    </div>
+
+    <div class="auth-card">
+      <div class="brand">
+        <div class="brand-shield">🛡️</div>
+        <h1>GUARDIAN</h1>
+        <p>EMERGENCY RESPONSE SYSTEM</p>
+      </div>
+
+      <div class="auth-tabs">
+        <button class="auth-tab active" onclick="switchTab('login')">Sign In</button>
+        <button class="auth-tab" onclick="switchTab('signup')">Register</button>
+      </div>
+
+      <!-- LOGIN -->
+      <div class="auth-form active" id="loginForm">
+        <div class="error-box" id="loginErr"></div>
+        <div class="form-group">
+          <label class="form-label">Email</label>
+          <div class="input-wrap">
+            <span class="input-icon">📧</span>
+            <input type="email" class="form-input" id="loginEmail" placeholder="your@email.com" autocomplete="email"/>
+          </div>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Password</label>
+          <div class="input-wrap">
+            <span class="input-icon">🔑</span>
+            <input type="password" class="form-input" id="loginPassword" placeholder="Password" autocomplete="current-password"/>
+          </div>
+        </div>
+        <button class="btn btn-primary btn-full btn-lg mt-2" id="loginBtn" onclick="handleLogin()">
+          <span id="loginTxt">SIGN IN</span>
+        </button>
+        <div class="admin-tip">🔐 Admins are redirected to the control panel automatically</div>
+      </div>
+
+      <!-- SIGNUP -->
+      <div class="auth-form" id="signupForm">
+        <div class="error-box" id="signupErr"></div>
+        <div class="ok-box"    id="signupOk"></div>
+        <div class="form-group">
+          <label class="form-label">Full Name</label>
+          <div class="input-wrap"><span class="input-icon">👤</span>
+            <input type="text" class="form-input" id="sName" placeholder="Your full name"/>
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label">Email</label>
+            <input type="email" class="form-input" id="sEmail" placeholder="you@email.com"/>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Phone</label>
+            <input type="tel" class="form-input" id="sPhone" placeholder="+91 XXXXX"/>
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label">Password</label>
+            <input type="password" class="form-input" id="sPass" placeholder="Min 8 chars"/>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Confirm</label>
+            <input type="password" class="form-input" id="sConfirm" placeholder="Repeat"/>
+          </div>
+        </div>
+        <button class="btn btn-primary btn-full btn-lg mt-2" id="signupBtn" onclick="handleSignup()">
+          <span id="signupTxt">CREATE ACCOUNT</span>
+        </button>
+        <div class="footer-note">By registering you agree to our privacy policy.</div>
+      </div>
+    </div>
+  </div>
+
+  <div id="toastContainer" class="toast-container"></div>
+  <script src="/js/config.js"></script>
+  <script src="/js/auth.js"></script>
+  <script>
+    // Auto-redirect if already logged in
+    const t = localStorage.getItem('guardian_token');
+    if (t) {
+      const p = JSON.parse(localStorage.getItem('guardian_profile')||'{}');
+      window.location.href = p.role === 'admin' ? '/admin' : '/dashboard';
+    }
+    // Enter key
+    document.addEventListener('keydown', e => {
+      if (e.key !== 'Enter') return;
+      const active = document.querySelector('.auth-form.active');
+      if (active?.id === 'loginForm') handleLogin();
+      else handleSignup();
+    });
+  </script>
+</body>
+</html>

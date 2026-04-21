@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"/>
+  <meta name="theme-color" content="#070c12"/>
+  <title>Guardian — SOS</title>
+  <link rel="stylesheet" href="/css/styles.css"/>
+  <style>
+    /* Full-screen SOS layout */
+    .sos-page { display: flex; flex-direction: column; align-items: center; min-height: calc(100dvh - var(--nav-h) - var(--tab-h)); padding: 20px 16px 16px; }
+
+    /* Status pill */
+    .status-pill { display: flex; align-items: center; gap: 6px; background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--r-full); padding: 7px 16px; font-family: var(--font-h); font-size: 0.78rem; font-weight: 700; letter-spacing:.1em; text-transform:uppercase; color: var(--text-2); margin-bottom: 24px; }
+
+    /* Active alert banner */
+    .active-banner { width: 100%; background: linear-gradient(135deg, rgba(240,58,71,.18), rgba(180,40,50,.08)); border: 1px solid rgba(240,58,71,.4); border-radius: var(--r-md); padding: 14px 16px; display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 20px; animation: bannerPulse 2s ease-in-out infinite; }
+    @keyframes bannerPulse { 0%,100%{border-color:rgba(240,58,71,.4)} 50%{border-color:rgba(240,58,71,.8)} }
+    .active-banner-left { display: flex; align-items: center; gap: 10px; }
+    .active-banner-ico  { font-size: 1.4rem; }
+    .active-banner-title { font-family: var(--font-h); font-weight: 700; color: var(--red); font-size: 0.95rem; }
+    .active-banner-sub   { font-size: 0.78rem; color: var(--text-2); }
+
+    /* SOS ring + button */
+    .sos-ring-wrap { position: relative; width: 250px; height: 250px; display: flex; align-items: center; justify-content: center; margin: 0 auto 28px; flex-shrink: 0; }
+    .ring { position: absolute; border-radius: 50%; border: 1.5px solid rgba(240,58,71,.22); animation: ringPulse 3s ease-out infinite; }
+    .ring:nth-child(1){ width:100%;height:100%;animation-delay:0s; }
+    .ring:nth-child(2){ width:78%;height:78%;animation-delay:.9s; }
+    .ring:nth-child(3){ width:56%;height:56%;animation-delay:1.8s; }
+
+    .sos-btn {
+      position: relative; z-index: 2;
+      width: 165px; height: 165px; border-radius: 50%;
+      background: radial-gradient(circle at 35% 35%, #ff4d5a, #f03a47 45%, #b52733);
+      border: 3px solid rgba(240,58,71,.5);
+      cursor: pointer; outline: none;
+      display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px;
+      box-shadow: 0 0 40px var(--red-glow), 0 0 80px rgba(240,58,71,.15), inset 0 -4px 12px rgba(0,0,0,.3);
+      transition: all .15s ease;
+      -webkit-tap-highlight-color: transparent;
+      animation: sosBreath 3s ease-in-out infinite;
+    }
+    .sos-btn:hover  { transform: scale(1.04); }
+    .sos-btn:active { transform: scale(0.94); }
+    .sos-btn .ico   { font-size: 2.6rem; line-height: 1; }
+    .sos-btn .lbl   { font-family: var(--font-h); font-size: 1.5rem; font-weight: 700; letter-spacing:.2em; color: #fff; }
+    .sos-btn .hint  { font-size: 0.65rem; color: rgba(255,255,255,.65); letter-spacing:.06em; }
+
+    /* Countdown overlay */
+    .countdown { position: absolute; inset: 0; z-index: 3; border-radius: 50%;
+      background: radial-gradient(circle at 35% 35%, #ff1a2a, #cc0011);
+      display: none; flex-direction: column; align-items: center; justify-content: center;
+      animation: sosBreath 1s ease-in-out infinite; cursor: pointer; }
+    .countdown.show { display: flex; }
+    .countdown-num { font-family: var(--font-h); font-size: 4.5rem; font-weight: 700; color: #fff; line-height: 1; }
+    .countdown-lbl  { font-size: 0.7rem; color: rgba(255,255,255,.8); letter-spacing:.1em; }
+    .countdown-cancel { font-size: 0.62rem; color: rgba(255,255,255,.55); margin-top: 5px; }
+
+    /* Emergency types */
+    .types-section { width: 100%; max-width: 440px; }
+    .types-label { font-family: var(--font-h); font-size: 0.75rem; letter-spacing:.14em; text-transform:uppercase; color: var(--text-3); text-align:center; margin-bottom: 12px; }
+    .types-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+    .type-btn { background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--r-md); padding: 12px 4px; cursor: pointer; text-align: center; transition: var(--transition); display: flex; flex-direction: column; align-items: center; gap: 5px; -webkit-tap-highlight-color:transparent; }
+    .type-btn:hover  { border-color: var(--border-hi); background: var(--bg-lift); }
+    .type-btn:active { transform: scale(.94); }
+    .type-btn.sel { border-color: var(--red); background: var(--red-dim); box-shadow: 0 0 12px var(--red-glow); }
+    .type-ico { font-size: 1.5rem; line-height: 1; }
+    .type-name { font-family: var(--font-h); font-size: 0.68rem; font-weight: 700; letter-spacing:.04em; color: var(--text-2); text-transform: uppercase; }
+    .type-btn.sel .type-name { color: var(--red); }
+
+    /* Info pills */
+    .info-pills { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; margin-top: 16px; }
+    .pill { display: flex; align-items: center; gap: 6px; background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--r-full); padding: 7px 14px; font-size: 0.8rem; color: var(--text-2); }
+    .pill strong { color: var(--text-1); }
+  </style>
+</head>
+<body>
+  <!-- TOP NAVBAR -->
+  <nav class="navbar">
+    <div class="nav-brand"><span class="shield">🛡️</span> GUARDIAN</div>
+    <div class="nav-right">
+      <div style="text-align:right;line-height:1.3">
+        <div class="nav-name" id="navName">—</div>
+        <div style="font-size:.7rem;color:var(--text-3)">USER</div>
+      </div>
+      <div class="nav-avatar" id="navAvatar">?</div>
+    </div>
+  </nav>
+
+  <!-- PAGE -->
+  <div class="page-wrap">
+    <div class="sos-page" id="sosPage">
+      <!-- Active Alert Banner -->
+      <div class="active-banner hidden" id="activeBanner">
+        <div class="active-banner-left">
+          <span class="active-banner-ico">🚨</span>
+          <div>
+            <div class="active-banner-title">ACTIVE SOS ALERT</div>
+            <div class="active-banner-sub" id="bannerSub">Emergency services notified</div>
+          </div>
+        </div>
+        <button class="btn btn-success btn-sm" onclick="resolveActiveAlert()">✓ Safe</button>
+      </div>
+
+      <!-- Status -->
+      <div class="status-pill">
+        <span class="dot pulse" style="color:var(--green)"></span>
+        <span id="statusTxt">System Ready</span>
+        <span style="color:var(--border)">·</span>
+        <span id="locStatus" style="font-size:.72rem">Locating...</span>
+      </div>
+
+      <!-- SOS Button -->
+      <div class="sos-ring-wrap">
+        <div class="ring"></div>
+        <div class="ring"></div>
+        <div class="ring"></div>
+        <button class="sos-btn" id="sosBtn" onclick="startSOS()">
+          <span class="ico">🆘</span>
+          <span class="lbl">SOS</span>
+          <span class="hint">TAP TO SEND</span>
+        </button>
+        <div class="countdown" id="countdown" onclick="cancelCountdown()">
+          <div class="countdown-num" id="cdNum">5</div>
+          <div class="countdown-lbl">Sending Alert...</div>
+          <div class="countdown-cancel">Tap to Cancel</div>
+        </div>
+      </div>
+
+      <!-- Emergency Types -->
+      <div class="types-section">
+        <div class="types-label">Select Emergency Type</div>
+        <div class="types-grid">
+          <button class="type-btn sel" data-type="general"    onclick="pickType(this,'general')">    <span class="type-ico">⚠️</span><span class="type-name">General</span></button>
+          <button class="type-btn"    data-type="fire"        onclick="pickType(this,'fire')">        <span class="type-ico">🔥</span><span class="type-name">Fire</span></button>
+          <button class="type-btn"    data-type="accident"    onclick="pickType(this,'accident')">    <span class="type-ico">🚗</span><span class="type-name">Accident</span></button>
+          <button class="type-btn"    data-type="medical"     onclick="pickType(this,'medical')">     <span class="type-ico">🏥</span><span class="type-name">Medical</span></button>
+          <button class="type-btn"    data-type="police"      onclick="pickType(this,'police')">      <span class="type-ico">🚔</span><span class="type-name">Police</span></button>
+          <button class="type-btn"    data-type="flood"       onclick="pickType(this,'flood')">       <span class="type-ico">🌊</span><span class="type-name">Flood</span></button>
+          <button class="type-btn"    data-type="earthquake"  onclick="pickType(this,'earthquake')">  <span class="type-ico">🏚️</span><span class="type-name">Quake</span></button>
+          <button class="type-btn"    data-type="assault"     onclick="pickType(this,'assault')">     <span class="type-ico">🆘</span><span class="type-name">Assault</span></button>
+        </div>
+        <!-- Info Pills -->
+        <div class="info-pills">
+          <div class="pill">📍 <span id="locPill">Acquiring...</span></div>
+          <div class="pill">📞 <strong id="contactPill">—</strong> contacts</div>
+          <div class="pill">🩸 <strong id="bloodPill">—</strong></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- BOTTOM NAV -->
+  <nav class="bottom-nav">
+    <a href="/dashboard" class="tab-item sos-tab active"><span class="tab-icon">🆘</span><span class="tab-label">SOS</span></a>
+    <a href="/profile"   class="tab-item"><span class="tab-icon">👤</span><span class="tab-label">Profile</span></a>
+    <a href="/history"   class="tab-item"><span class="tab-icon">📋</span><span class="tab-label">History</span></a>
+    <a href="/profile#contacts" class="tab-item"><span class="tab-icon">📞</span><span class="tab-label">Contacts</span></a>
+  </nav>
+
+  <!-- Notification Sent Modal -->
+  <div class="overlay" id="notifModal">
+    <div class="modal">
+      <div class="modal-drag"></div>
+      <div style="text-align:center;margin-bottom:20px">
+        <div style="font-size:3rem;margin-bottom:8px">🚨</div>
+        <div class="modal-title" style="margin-bottom:4px">SOS Alert Sent!</div>
+        <div style="font-size:0.85rem;color:var(--text-2)">Your emergency contacts have been notified</div>
+      </div>
+      <div id="notifList"></div>
+      <div class="modal-footer">
+        <button class="btn btn-ghost btn-full" onclick="closeNotifModal()">Close</button>
+        <button class="btn btn-success btn-full" onclick="resolveActiveAlert();closeNotifModal()">✓ I'm Safe</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toastContainer" class="toast-container"></div>
+  <script src="/js/config.js"></script>
+  <script src="/js/auth.js"></script>
+  <script src="/js/dashboard.js"></script>
+</body>
+</html>

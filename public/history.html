@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"/>
+  <title>Guardian — History</title>
+  <link rel="stylesheet" href="/css/styles.css"/>
+  <style>
+    .filter-scroll { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 4px; scroll-snap-type: x mandatory; -webkit-overflow-scrolling: touch; }
+    .filter-scroll::-webkit-scrollbar { display: none; }
+    .fchip { scroll-snap-align: start; padding: 8px 18px; border-radius: var(--r-full); font-family: var(--font-h); font-size: 0.78rem; font-weight: 700; letter-spacing:.07em; text-transform:uppercase; border: 1px solid var(--border); background: var(--bg-card); color: var(--text-3); cursor: pointer; white-space: nowrap; transition: var(--transition); flex-shrink: 0; }
+    .fchip.active { border-color: var(--cyan); color: var(--cyan); background: var(--cyan-dim); }
+  </style>
+</head>
+<body>
+  <nav class="navbar">
+    <div class="nav-brand"><span class="shield">🛡️</span> GUARDIAN</div>
+    <div class="nav-right"><div class="nav-avatar" id="navAvatar">?</div></div>
+  </nav>
+
+  <div class="page-wrap">
+    <div class="container" style="padding-top:20px">
+      <div class="page-header">
+        <h2>📋 Alert History</h2>
+        <p>Your past emergency alerts</p>
+      </div>
+
+      <!-- Stats -->
+      <div class="grid-4 mb-3" id="hStats">
+        <div class="stat-card"><div class="stat-ico red">🚨</div><div><div class="stat-num" id="stTotal">—</div><div class="stat-lbl">Total</div></div></div>
+        <div class="stat-card"><div class="stat-ico red">⚡</div><div><div class="stat-num" id="stActive">—</div><div class="stat-lbl">Active</div></div></div>
+        <div class="stat-card"><div class="stat-ico green">✅</div><div><div class="stat-num" id="stResolved">—</div><div class="stat-lbl">Resolved</div></div></div>
+        <div class="stat-card"><div class="stat-ico orange">🚫</div><div><div class="stat-num" id="stCancelled">—</div><div class="stat-lbl">Cancelled</div></div></div>
+      </div>
+
+      <!-- Filters -->
+      <div class="filter-scroll mb-3">
+        <button class="fchip active" onclick="filterH('all',this)">All</button>
+        <button class="fchip" onclick="filterH('active',this)">Active</button>
+        <button class="fchip" onclick="filterH('resolved',this)">Resolved</button>
+        <button class="fchip" onclick="filterH('cancelled',this)">Cancelled</button>
+      </div>
+
+      <div id="alertsList"><div class="flex-center" style="padding:60px"><div class="spinner"></div></div></div>
+    </div>
+  </div>
+
+  <!-- BOTTOM NAV -->
+  <nav class="bottom-nav">
+    <a href="/dashboard" class="tab-item sos-tab"><span class="tab-icon">🆘</span><span class="tab-label">SOS</span></a>
+    <a href="/profile"   class="tab-item"><span class="tab-icon">👤</span><span class="tab-label">Profile</span></a>
+    <a href="/history"   class="tab-item active"><span class="tab-icon">📋</span><span class="tab-label">History</span></a>
+    <a href="/profile#contacts" class="tab-item"><span class="tab-icon">📞</span><span class="tab-label">Contacts</span></a>
+  </nav>
+
+  <div id="toastContainer" class="toast-container"></div>
+  <script src="/js/config.js"></script>
+  <script src="/js/auth.js"></script>
+  <script src="/js/history.js"></script>
+</body>
+</html>

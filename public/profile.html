@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"/>
+  <title>Guardian — Profile</title>
+  <link rel="stylesheet" href="/css/styles.css"/>
+  <style>
+    .profile-hero { background: linear-gradient(135deg, var(--bg-card), var(--bg-surface)); border: 1px solid var(--border); border-radius: var(--r-xl); padding: 24px 20px; display: flex; align-items: center; gap: 16px; margin-bottom: 20px; }
+    .hero-av { width: 72px; height: 72px; border-radius: 50%; background: linear-gradient(135deg, var(--red), var(--red-dk)); display: flex; align-items: center; justify-content: center; font-family: var(--font-h); font-size: 1.8rem; font-weight: 700; color: #fff; border: 3px solid var(--border-hi); box-shadow: 0 0 24px var(--red-glow); flex-shrink: 0; }
+    .hero-info { flex: 1; }
+    .hero-name { font-size: 1.2rem; font-weight: 700; }
+    .hero-email{ font-size: 0.8rem; color: var(--text-2); }
+    .hero-badges{ display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+  </style>
+</head>
+<body>
+  <nav class="navbar">
+    <div class="nav-brand"><span class="shield">🛡️</span> GUARDIAN</div>
+    <div class="nav-right">
+      <div class="nav-avatar" id="navAvatar">?</div>
+      <button class="btn-logout" onclick="handleLogout()">Logout</button>
+    </div>
+  </nav>
+
+  <div class="page-wrap">
+    <div class="container" style="padding-top:20px">
+
+      <!-- Hero -->
+      <div class="profile-hero">
+        <div class="hero-av" id="heroAv">?</div>
+        <div class="hero-info">
+          <div class="hero-name" id="heroName">Loading...</div>
+          <div class="hero-email" id="heroEmail">—</div>
+          <div class="hero-badges" id="heroBadges"></div>
+        </div>
+      </div>
+
+      <!-- Tabs -->
+      <div class="tabs mb-3">
+        <button class="tab-btn active" onclick="showTab('personal')">👤 Personal</button>
+        <button class="tab-btn" onclick="showTab('medical')">🩺 Medical</button>
+        <button class="tab-btn" onclick="showTab('contacts')">📞 Contacts</button>
+      </div>
+
+      <!-- PERSONAL -->
+      <div class="tab-pane active" id="tab-personal">
+        <div class="card">
+          <div class="flex-between mb-3">
+            <h3 style="font-size:1.1rem">Personal Info</h3>
+            <button class="btn btn-primary btn-sm" onclick="savePersonal()">Save</button>
+          </div>
+          <div class="form-group"><label class="form-label">Full Name</label><input type="text" class="form-input" id="pName" placeholder="Full name"/></div>
+          <div class="form-group"><label class="form-label">Phone</label><input type="tel" class="form-input" id="pPhone" placeholder="+91 XXXXX XXXXX"/></div>
+          <div class="form-row">
+            <div class="form-group"><label class="form-label">Date of Birth</label><input type="date" class="form-input" id="pDob"/></div>
+            <div class="form-group"><label class="form-label">Gender</label>
+              <select class="form-select" id="pGender">
+                <option value="">Select</option>
+                <option value="male">Male</option><option value="female">Female</option>
+                <option value="other">Other</option><option value="prefer_not_to_say">Prefer not to say</option>
+              </select>
+            </div>
+          </div>
+          <div class="form-group"><label class="form-label">Address</label><input type="text" class="form-input" id="pAddr" placeholder="Home address"/></div>
+          <div class="form-group"><label class="form-label">Blood Type</label>
+            <select class="form-select" id="pBlood">
+              <option value="">Unknown</option>
+              <option value="A+">A+</option><option value="A-">A-</option><option value="B+">B+</option><option value="B-">B-</option>
+              <option value="O+">O+</option><option value="O-">O-</option><option value="AB+">AB+</option><option value="AB-">AB-</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <!-- MEDICAL -->
+      <div class="tab-pane" id="tab-medical">
+        <div class="card">
+          <div class="flex-between mb-3">
+            <h3 style="font-size:1.1rem">🩺 Medical Records</h3>
+            <button class="btn btn-primary btn-sm" onclick="saveMedical()">Save</button>
+          </div>
+          <p class="text-muted mb-2" style="font-size:0.82rem">Shown to first responders during emergencies</p>
+
+          <div class="form-row">
+            <div class="form-group"><label class="form-label">Blood Type</label>
+              <select class="form-select" id="mBlood">
+                <option value="">Unknown</option>
+                <option value="A+">A+</option><option value="A-">A-</option><option value="B+">B+</option><option value="B-">B-</option>
+                <option value="O+">O+</option><option value="O-">O-</option><option value="AB+">AB+</option><option value="AB-">AB-</option>
+              </select>
+            </div>
+            <div class="form-group"><label class="form-label">Doctor Name</label><input type="text" class="form-input" id="mDoc" placeholder="Dr. Name"/></div>
+          </div>
+          <div class="form-group"><label class="form-label">Doctor Phone</label><input type="tel" class="form-input" id="mDocPhone" placeholder="+91 XXXXX XXXXX"/></div>
+          <div class="form-group"><label class="form-label">Allergies <span class="text-muted">(Enter to add)</span></label>
+            <div class="tag-box" id="allerBox" onclick="document.getElementById('allerIn').focus()"><input type="text" class="tag-input" id="allerIn" placeholder="e.g. Penicillin" onkeydown="addTag(event,'allergies')"/></div>
+          </div>
+          <div class="form-group"><label class="form-label">Medications</label>
+            <div class="tag-box" id="medBox" onclick="document.getElementById('medIn').focus()"><input type="text" class="tag-input" id="medIn" placeholder="e.g. Metformin 500mg" onkeydown="addTag(event,'medications')"/></div>
+          </div>
+          <div class="form-group"><label class="form-label">Medical Conditions</label>
+            <div class="tag-box" id="condBox" onclick="document.getElementById('condIn').focus()"><input type="text" class="tag-input" id="condIn" placeholder="e.g. Diabetes Type 2" onkeydown="addTag(event,'conditions')"/></div>
+          </div>
+          <div class="form-group"><label class="form-label">Insurance Info</label><input type="text" class="form-input" id="mInsur" placeholder="Policy / Provider"/></div>
+          <div class="form-group"><label class="form-label">Notes for Responders</label><textarea class="form-textarea" id="mNotes" placeholder="Other critical info..."></textarea></div>
+        </div>
+      </div>
+
+      <!-- CONTACTS -->
+      <div class="tab-pane" id="tab-contacts">
+        <div class="flex-between mb-2">
+          <h3 style="font-size:1.1rem">📞 Emergency Contacts</h3>
+          <button class="btn btn-primary btn-sm" onclick="openContactModal()">+ Add</button>
+        </div>
+        <p class="text-muted mb-2" style="font-size:0.82rem">These contacts are notified when you send an SOS</p>
+        <div id="contactsList"></div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- BOTTOM NAV -->
+  <nav class="bottom-nav">
+    <a href="/dashboard" class="tab-item sos-tab"><span class="tab-icon">🆘</span><span class="tab-label">SOS</span></a>
+    <a href="/profile"   class="tab-item active"><span class="tab-icon">👤</span><span class="tab-label">Profile</span></a>
+    <a href="/history"   class="tab-item"><span class="tab-icon">📋</span><span class="tab-label">History</span></a>
+    <a href="/profile#contacts" class="tab-item"><span class="tab-icon">📞</span><span class="tab-label">Contacts</span></a>
+  </nav>
+
+  <!-- CONTACT MODAL -->
+  <div class="overlay" id="contactModal">
+    <div class="modal">
+      <div class="modal-drag"></div>
+      <div class="modal-title" id="cModalTitle">Add Emergency Contact</div>
+      <input type="hidden" id="cEditId"/>
+      <div class="form-group"><label class="form-label">Full Name *</label><input type="text" class="form-input" id="cName" placeholder="Contact name"/></div>
+      <div class="form-row">
+        <div class="form-group"><label class="form-label">Phone *</label><input type="tel" class="form-input" id="cPhone" placeholder="+91 XXXXX"/></div>
+        <div class="form-group"><label class="form-label">Relationship</label>
+          <select class="form-select" id="cRel">
+            <option value="">Select</option><option value="parent">Parent</option><option value="spouse">Spouse/Partner</option>
+            <option value="sibling">Sibling</option><option value="child">Child</option><option value="friend">Friend</option><option value="other">Other</option>
+          </select>
+        </div>
+      </div>
+      <label style="display:flex;align-items:center;gap:8px;cursor:pointer;font-size:0.88rem;color:var(--text-2)">
+        <input type="checkbox" id="cPrimary" style="accent-color:var(--cyan);width:16px;height:16px"/> Set as primary (notified first)
+      </label>
+      <div class="modal-footer">
+        <button class="btn btn-ghost btn-full" onclick="closeContactModal()">Cancel</button>
+        <button class="btn btn-primary btn-full" onclick="saveContact()">Save Contact</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toastContainer" class="toast-container"></div>
+  <script src="/js/config.js"></script>
+  <script src="/js/auth.js"></script>
+  <script src="/js/profile.js"></script>
+</body>
+</html>
