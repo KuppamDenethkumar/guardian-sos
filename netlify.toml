@@ -1,22 +1,14 @@
 [build]
   publish = "public"
   functions = "netlify/functions"
-  command = "echo 'Static site — no build needed'"
+  command = "echo 'Static site'"
 
-[dev]
-  command = "node server.js"
-  port = 3000
-  targetPort = 3000
-
-# Redirect all /api/* calls to the serverless function
 [[redirects]]
   from = "/api/*"
   to = "/.netlify/functions/api/:splat"
   status = 200
 
-# SPA fallback — all other routes serve index.html
 [[redirects]]
   from = "/*"
   to = "/index.html"
   status = 200
-  conditions = {Role = ["user"]}
