@@ -1,67 +1,154 @@
 const express = require('express');
 const router  = express.Router();
+const https   = require('https');
 const { supabase, requireAuth } = require('../middleware/supabase');
 
-// ── Twilio Setup (optional) ───────────────────────────────────
-let twilioClient = null;
-if (process.env.TWILIO_ACCOUNT_SID && process.env.TWILIO_AUTH_TOKEN) {
-  try {
-    const twilio = require('twilio');
-    twilioClient = twilio(process.env.TWILIO_ACCOUNT_SID, process.env.TWILIO_AUTH_TOKEN);
-    console.log('✅ Twilio SMS enabled');
-  } catch { console.log('⚠️  Twilio not available'); }
-}
+// ── Fast2SMS — Free Indian SMS Service ───────────────────────
+async function sendSMSIndia(toPhone, message) {
+  const apiKey = process.env.FAST2SMS_API_KEY;
 
-async function sendSMS(to, body) {
-  if (!twilioClient || !process.env.TWILIO_PHONE_NUMBER) return { success: false, reason: 'Twilio not configured' };
-  try {
-    await twilioClient.messages.create({ body, from: process.env.TWILIO_PHONE_NUMBER, to });
-    return { success: true };
-  } catch (e) {
-    console.error('SMS failed:', e.message);
-    return { success: false, reason: e.message };
+  if (!apiKey) {
+    console.log('📝 SMS LOGGED — Fast2SMS key not set. To:', toPhone);
+    return { success: false, reason: 'FAST2SMS_API_KEY not configured' };
   }
+
+  // Clean phone — keep only 10 digits for India
+  let phone = toPhone.replace(/\s+/g,'').replace(/-/g,'');
+  phone = phone.replace(/^\+91/,'').replace(/^91/,'').replace(/^0/,'');
+
+  if (phone.length !== 10) {
+    console.log('⚠️ Invalid phone number:', toPhone);
+    return { success: false, reason: 'Must be 10-digit Indian number' };
+  }
+
+  return new Promise((resolve) => {
+    const postData = JSON.stringify({
+      route:   'q',
+      message: message,
+      numbers: phone,
+      flash:   0
+    });
+
+    const options = {
+      hostname: 'www.fast2sms.com',
+      path:     '/dev/bulkV2',
+      method:   'POST',
+      headers: {
+        'authorization':  apiKey,
+        'Content-Type':   'application/json',
+        'Content-Length': Buffer.byteLength(postData)
+      }
+    };
+
+    const req = https.request(options, (res) => {
+      let data = '';
+      res.on('data', chunk => data += chunk);
+      res.on('end', () => {
+        try {
+          const json = JSON.parse(data);
+          if (json.return === true) {
+            console.log('✅ SMS sent to', phone);
+            resolve({ success: true });
+          } else {
+            console.error('❌ Fast2SMS error:', json.message);
+            resolve({ success: false, reason: json.message });
+          }
+        } catch (e) {
+          console.error('❌ Parse error:', e.message);
+          resolve({ success: false, reason: 'Parse error' });
+        }
+      });
+    });
+
+    req.on('error', (e) => {
+      console.error('❌ Request error:', e.message);
+      resolve({ success: false, reason: e.message });
+    });
+
+    req.write(postData);
+    req.end();
+  });
 }
 
-// POST /api/alerts/sos — trigger SOS alert + notify contacts
+// ── Build SMS Message ─────────────────────────────────────────
+function buildSMS(name, type, location, lat, lng, phone, blood) {
+  const map = (lat && lng)
+    ? `Map: https://maps.google.com/?q=${lat},${lng}`
+    : null;
+
+  return [
+    `GUARDIAN EMERGENCY ALERT`,
+    `${name} needs urgent help!`,
+    `Emergency: ${type.toUpperCase()}`,
+    `Location: ${location || 'Unknown'}`,
+    map,
+    blood ? `Blood Type: ${blood}` : null,
+    phone ? `Their phone: ${phone}` : null,
+    `Sent via GUARDIAN SOS App`
+  ].filter(Boolean).join('\n');
+}
+
+// ── POST /api/alerts/sos ──────────────────────────────────────
 router.post('/sos', requireAuth, async (req, res) => {
   const { emergency_type, latitude, longitude, address, message } = req.body;
   if (!emergency_type) return res.status(400).json({ error: 'Emergency type required' });
 
   try {
-    // 1. Create the alert
-    const { data: alert, error: alertErr } = await supabase
+    // 1. Save alert to database
+    const { data: alert, error: aErr } = await supabase
       .from('sos_alerts')
-      .insert({ user_id: req.user.id, emergency_type, latitude, longitude, address, message, status: 'active' })
+      .insert({
+        user_id: req.user.id,
+        emergency_type,
+        latitude:  latitude  || null,
+        longitude: longitude || null,
+        address:   address   || null,
+        message:   message   || null,
+        status:    'active'
+      })
       .select().single();
-    if (alertErr) return res.status(400).json({ error: alertErr.message });
 
-    // 2. Fetch user profile + contacts
-    const [{ data: profile }, { data: contacts }] = await Promise.all([
-      supabase.from('profiles').select('full_name, phone, blood_type').eq('id', req.user.id).single(),
-      supabase.from('emergency_contacts').select('*').eq('user_id', req.user.id)
+    if (aErr) return res.status(400).json({ error: aErr.message });
+
+    console.log(`🚨 SOS Alert saved: ${alert.id} — ${emergency_type}`);
+
+    // 2. Get user profile and contacts
+    const [pRes, cRes] = await Promise.all([
+      supabase.from('profiles')
+        .select('full_name, phone, blood_type')
+        .eq('id', req.user.id).single(),
+      supabase.from('emergency_contacts')
+        .select('*')
+        .eq('user_id', req.user.id)
     ]);
 
-    const locationText = address || (latitude ? `Lat: ${latitude.toFixed(5)}, Lng: ${longitude.toFixed(5)}` : 'Location unavailable');
-    const mapsLink = latitude ? `https://maps.google.com/?q=${latitude},${longitude}` : '';
+    const profile  = pRes.data  || {};
+    const contacts = cRes.data  || [];
 
-    // 3. Notify each emergency contact
-    const notificationResults = [];
-    for (const contact of (contacts || [])) {
-      const smsBody = [
-        `🚨 GUARDIAN EMERGENCY ALERT`,
-        `${profile?.full_name || 'Someone'} needs urgent help!`,
-        `Emergency: ${emergency_type.toUpperCase()}`,
-        `📍 Location: ${locationText}`,
-        mapsLink ? `🗺️ Map: ${mapsLink}` : '',
-        profile?.blood_type ? `🩸 Blood Type: ${profile.blood_type}` : '',
-        profile?.phone ? `📞 Their phone: ${profile.phone}` : '',
-        `⚡ Sent via GUARDIAN SOS`
-      ].filter(Boolean).join('\n');
+    console.log(`👤 User: ${profile.full_name} | Contacts: ${contacts.length}`);
 
-      const smsResult = await sendSMS(contact.phone, smsBody);
+    // 3. Build SMS text
+    const locText = address
+      || (latitude ? `${latitude.toFixed(5)}, ${longitude.toFixed(5)}` : 'Not available');
 
-      // Store notification in DB
+    const smsText = buildSMS(
+      profile.full_name || 'Someone',
+      emergency_type,
+      locText,
+      latitude,
+      longitude,
+      profile.phone,
+      profile.blood_type
+    );
+
+    // 4. Send SMS to every contact
+    const results = [];
+    for (const contact of contacts) {
+      console.log(`📱 Sending to: ${contact.name} — ${contact.phone}`);
+
+      const smsResult = await sendSMSIndia(contact.phone, smsText);
+
+      // Save notification log to database
       await supabase.from('alert_notifications').insert({
         alert_id:      alert.id,
         contact_id:    contact.id,
@@ -72,28 +159,34 @@ router.post('/sos', requireAuth, async (req, res) => {
         error_msg:     smsResult.success ? null : smsResult.reason
       });
 
-      notificationResults.push({
+      results.push({
         name:     contact.name,
         phone:    contact.phone,
         relation: contact.relationship,
-        sms_sent: smsResult.success
+        sms_sent: smsResult.success,
+        reason:   smsResult.reason || null
       });
     }
 
+    const sentCount = results.filter(r => r.sms_sent).length;
+    console.log(`✅ Done — Sent: ${sentCount}/${contacts.length}`);
+
     res.status(201).json({
       alert,
-      notifications: notificationResults,
-      contacts_notified: contacts?.length || 0,
-      twilio_enabled: !!twilioClient,
-      message: 'SOS alert triggered successfully'
+      notifications:     results,
+      contacts_notified: contacts.length,
+      sms_sent:          sentCount,
+      twilio_enabled:    sentCount > 0,
+      message:           'SOS alert triggered successfully'
     });
+
   } catch (err) {
-    console.error(err);
+    console.error('SOS error:', err);
     res.status(500).json({ error: 'Failed to trigger SOS' });
   }
 });
 
-// PUT /api/alerts/:id/location — update live location during active SOS
+// ── PUT /api/alerts/:id/location ──────────────────────────────
 router.put('/:id/location', requireAuth, async (req, res) => {
   const { latitude, longitude, address } = req.body;
   const { data, error } = await supabase
@@ -107,29 +200,31 @@ router.put('/:id/location', requireAuth, async (req, res) => {
   res.json({ alert: data });
 });
 
-// PUT /api/alerts/:id/resolve
+// ── PUT /api/alerts/:id/resolve ───────────────────────────────
 router.put('/:id/resolve', requireAuth, async (req, res) => {
   const { data, error } = await supabase
     .from('sos_alerts')
     .update({ status: 'resolved', resolved_at: new Date() })
-    .eq('id', req.params.id).eq('user_id', req.user.id)
+    .eq('id', req.params.id)
+    .eq('user_id', req.user.id)
     .select().single();
   if (error) return res.status(400).json({ error: error.message });
   res.json({ alert: data });
 });
 
-// PUT /api/alerts/:id/cancel
+// ── PUT /api/alerts/:id/cancel ────────────────────────────────
 router.put('/:id/cancel', requireAuth, async (req, res) => {
   const { data, error } = await supabase
     .from('sos_alerts')
     .update({ status: 'cancelled', resolved_at: new Date() })
-    .eq('id', req.params.id).eq('user_id', req.user.id)
+    .eq('id', req.params.id)
+    .eq('user_id', req.user.id)
     .select().single();
   if (error) return res.status(400).json({ error: error.message });
   res.json({ alert: data });
 });
 
-// GET /api/alerts/history
+// ── GET /api/alerts/history ───────────────────────────────────
 router.get('/history', requireAuth, async (req, res) => {
   const { page = 1, limit = 20 } = req.query;
   const from = (page - 1) * limit;
@@ -143,7 +238,7 @@ router.get('/history', requireAuth, async (req, res) => {
   res.json({ alerts: data, total: count, page, limit });
 });
 
-// GET /api/alerts/active
+// ── GET /api/alerts/active ────────────────────────────────────
 router.get('/active', requireAuth, async (req, res) => {
   const { data, error } = await supabase
     .from('sos_alerts')
